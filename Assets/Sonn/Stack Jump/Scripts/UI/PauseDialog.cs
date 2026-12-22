@@ -10,7 +10,14 @@ namespace Sonn.StackJump
         public override void Show(bool isShow)
         {
             base.Show(isShow);
-            AudioManager.Ins.PauseMusic(AudioManager.Ins.backgroundSource);
+            if (!isShow)
+            {
+                return;
+            }
+            if (AudioManager.Ins)
+            {
+                AudioManager.Ins.PauseMusic(AudioManager.Ins.backgroundSource);
+            }
             Time.timeScale = 0f;
         }
 
@@ -18,21 +25,32 @@ namespace Sonn.StackJump
         {
             base.CloseDialog();
             Time.timeScale = 1f;
-            AudioManager.Ins.ResumeMusic(AudioManager.Ins.backgroundSource);
+            if (AudioManager.Ins)
+            {
+                AudioManager.Ins.ResumeMusic(AudioManager.Ins.backgroundSource);
+            }
         }
 
         public void BackToHome()
         {
-            CloseDialog();
-            SceneManager.LoadScene(GameScene.MainMenu.ToString());
-            AudioManager.Ins.StopMusic(AudioManager.Ins.backgroundSource);
+            base.CloseDialog();
+            Time.timeScale = 1f;
+            if (AudioManager.Ins)
+            {
+                AudioManager.Ins.StopMusic(AudioManager.Ins.backgroundSource);
+            }
+            SceneManager.LoadScene(GameScene.Mainmenu.ToString());
         }
 
         public void Replay()
         {
-            CloseDialog();
+            base.CloseDialog();
+            Time.timeScale = 1f;
+            if (AudioManager.Ins)
+            {
+                AudioManager.Ins.StopMusic(AudioManager.Ins.backgroundSource);
+            }
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            AudioManager.Ins.StopMusic(AudioManager.Ins.backgroundSource);
         }
     }
 }

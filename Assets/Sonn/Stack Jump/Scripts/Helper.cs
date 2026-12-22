@@ -4,6 +4,15 @@ using UnityEngine;
 
 namespace Sonn.StackJump
 {
+    public enum SpriteFitMode
+    {
+        Cover,      // Giữ tỉ lệ gốc, phủ kín toàn bộ màn hình (khuyên dùng cho background màn hình dọc)
+        Contain,    // Giữ tỉ lệ gốc, nằm gọn trong màn hình (không bị cắt ảnh)
+        FitWidth,   // Giữ tỉ lệ gốc, fit vừa chiều ngang màn hình
+        FitHeight,  // Giữ tỉ lệ gốc, fit vừa chiều dọc màn hình
+        Stretch     // Kéo giãn độc lập X/Y theo fitX, fitY (cách cũ)
+    }
+
     public static class Helper
     {
         public static void ClearChilds(Transform root)
@@ -32,23 +41,93 @@ namespace Sonn.StackJump
 
         public static void FitSpriteToScreen(SpriteRenderer sp, bool resetScale = true, bool fitX = true, bool fixY = true, float offsetX = 0, float offsetY = 0)
         {
+            FitSpriteToScreen(sp, SpriteFitMode.Stretch, Camera.main, resetScale, fitX, fixY, offsetX, offsetY);
+        }
+
+        public static void FitSpriteToScreen(
+            SpriteRenderer sp,
+            SpriteFitMode fitMode,
+            Camera cam = null,
+            bool resetScale = true,
+            bool fitX = true,
+            bool fitY = true,
+            float offsetX = 0f,
+            float offsetY = 0f)
+        {
+            if (cam == null)
+                cam = Camera.main;
+
+            if (sp == null || sp.sprite == null || cam == null || !cam.orthographic)
+                return;
+
             if (resetScale)
                 sp.transform.localScale = Vector3.one;
 
-            var width = sp.sprite.bounds.size.x;
-            var height = sp.sprite.bounds.size.y;
+            float spriteWidth = sp.sprite.bounds.size.x;
+            float spriteHeight = sp.sprite.bounds.size.y;
 
-            var worldScreenHeight = Camera.main.orthographicSize * 2.0;
-            var worldScreenWidth = worldScreenHeight / Screen.height * Screen.width;
+            if (spriteWidth <= 0f || spriteHeight <= 0f)
+                return;
 
-            double scaleX = worldScreenWidth / width;
-            double scaleY = worldScreenHeight / height;
+            float worldScreenHeight = cam.orthographicSize * 2f;
+            float worldScreenWidth = worldScreenHeight * cam.aspect;
 
-            if (fitX)
-                sp.transform.localScale = new Vector3((float)scaleX + offsetX, sp.transform.localScale.y + offsetY, sp.transform.localScale.z);
+            float parentScaleX = 1f;
+            float parentScaleY = 1f;
+            if (sp.transform.parent != null)
+            {
+                Vector3 parentLossy = sp.transform.parent.lossyScale;
+                if (!Mathf.Approximately(parentLossy.x, 0f))
+                    parentScaleX = Mathf.Abs(parentLossy.x);
+                if (!Mathf.Approximately(parentLossy.y, 0f))
+                    parentScaleY = Mathf.Abs(parentLossy.y);
+            }
 
-            if (fixY)
-                sp.transform.localScale = new Vector3(sp.transform.localScale.x + offsetX, (float)scaleY + offsetY, sp.transform.localScale.z);
+            float worldScaleX = worldScreenWidth / spriteWidth;
+            float worldScaleY = worldScreenHeight / spriteHeight;
+
+            Vector3 newScale = sp.transform.localScale;
+
+            switch (fitMode)
+            {
+                case SpriteFitMode.Cover:
+                {
+                    float uniformScale = Mathf.Max(worldScaleX, worldScaleY);
+                    newScale.x = uniformScale / parentScaleX + offsetX;
+                    newScale.y = uniformScale / parentScaleY + offsetY;
+                    break;
+                }
+                case SpriteFitMode.Contain:
+                {
+                    float uniformScale = Mathf.Min(worldScaleX, worldScaleY);
+                    newScale.x = uniformScale / parentScaleX + offsetX;
+                    newScale.y = uniformScale / parentScaleY + offsetY;
+                    break;
+                }
+                case SpriteFitMode.FitWidth:
+                {
+                    newScale.x = worldScaleX / parentScaleX + offsetX;
+                    newScale.y = worldScaleX / parentScaleY + offsetY;
+                    break;
+                }
+                case SpriteFitMode.FitHeight:
+                {
+                    newScale.x = worldScaleY / parentScaleX + offsetX;
+                    newScale.y = worldScaleY / parentScaleY + offsetY;
+                    break;
+                }
+                case SpriteFitMode.Stretch:
+                default:
+                {
+                    if (fitX)
+                        newScale.x = worldScaleX / parentScaleX + offsetX;
+                    if (fitY)
+                        newScale.y = worldScaleY / parentScaleY + offsetY;
+                    break;
+                }
+            }
+
+            sp.transform.localScale = newScale;
         }
     }
 }

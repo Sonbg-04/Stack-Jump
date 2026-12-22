@@ -13,7 +13,11 @@ namespace Sonn.StackJump
         public override void Show(bool isShow)
         {
             base.Show(isShow);
-            if (scoreTxt)
+            if (!isShow)
+            {
+                return;
+            }
+            if (scoreTxt && GameManager.Ins)
             {
                 scoreTxt.text = GameManager.Ins.Score.ToString();
             }    
@@ -22,8 +26,11 @@ namespace Sonn.StackJump
                 if (bestScoreTxt)
                 {
                     bestScoreTxt.text = $"NEW BEST: {Pref.bestScore}";
+                }
+                if (AudioManager.Ins)
+                {
                     AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.newBestScoreSource);
-                }    
+                }
             }
             else
             {
@@ -37,7 +44,7 @@ namespace Sonn.StackJump
         public void BackToHome()
         {
             CloseDialog();
-            SceneManager.LoadScene(GameScene.MainMenu.ToString());
+            SceneManager.LoadScene(GameScene.Mainmenu.ToString());
         }    
         public void Replay()
         {

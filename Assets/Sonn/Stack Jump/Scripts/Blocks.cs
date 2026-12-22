@@ -25,12 +25,8 @@ namespace Sonn.StackJump
         {
             m_rb = GetComponent<Rigidbody2D>();
             m_sr = GetComponent<SpriteRenderer>();
-        }
-
-        void Start()
-        {
             m_id = GetInstanceID();
-            m_currentScore = Random.Range(minScore, maxScore);
+            m_currentScore = Random.Range(minScore, maxScore + 1);
         }
 
         void Update()
@@ -53,7 +49,11 @@ namespace Sonn.StackJump
                 || IsComponentNull())
             {
                 return;
-            }    
+            }
+            if (index < 0 || index >= blockSprites.Length)
+            {
+                index = 0;
+            }
             m_sr.sprite = blockSprites[index];
             index++;
             if (index >= blockSprites.Length)
@@ -72,19 +72,26 @@ namespace Sonn.StackJump
             if (moveDirection == MoveDirection.Left)
             {
                 m_rb.velocity = Vector2.left * moveSpeed;
+                if (transform.position.x <= 0.1f)
+                {
+                    StopAtCenter();
+                }
             }    
             else if (moveDirection == MoveDirection.Right)
             {
                 m_rb.velocity = Vector2.right * moveSpeed;
+                if (transform.position.x >= -0.1f)
+                {
+                    StopAtCenter();
+                }
             }
+        }
 
-            Vector3 centerPos = new(0, transform.position.y, transform.position.z);
-            float distanceToCenterPos = Vector2.Distance(transform.position, centerPos);
-            if (distanceToCenterPos <= 0.1f)
-            {
-                m_rb.velocity = Vector2.zero;
-                transform.position = centerPos;
-            }    
+        private void StopAtCenter()
+        {
+            canMove = false;
+            m_rb.velocity = Vector2.zero;
+            transform.position = new Vector3(0f, transform.position.y, transform.position.z);
         }  
         
         public void PlayerLand()

@@ -25,6 +25,10 @@ namespace Sonn.StackJump
         public override void Show(bool isShow)
         {
             base.Show(isShow);
+            if (!isShow)
+            {
+                return;
+            }
             if (bestScoreTxt)
             {
                 bestScoreTxt.text = $"TOP SCORE: {Pref.bestScore}";
@@ -35,8 +39,12 @@ namespace Sonn.StackJump
 
         private void UpdateUI()
         {
+            if (IsComponentNull())
+            {
+                return;
+            }
             var level = LevelManager.Ins.levels;
-            if (level == null || level.Length <= 0 || IsComponentNull())
+            if (level == null || level.Length <= 0)
             {
                 return;
             }    
@@ -46,14 +54,13 @@ namespace Sonn.StackJump
             {
                 int lvID = i;
                 var lv = level[i];
-                if (Pref.bestScore >= lv.scoreRequire)
-                {
-                    Pref.SetLevelUnlocked(lvID, true);
-                }
-
                 if (lv == null)
                 {
                     continue;
+                }
+                if (Pref.bestScore >= lv.scoreRequire)
+                {
+                    Pref.SetLevelUnlocked(lvID, true);
                 }    
 
                 var lvUIclone = Instantiate(itemUIPrefab, Vector3.zero, Quaternion.identity);
@@ -82,7 +89,7 @@ namespace Sonn.StackJump
             {
                 Pref.CurrentLevel_ID = lvId;
 
-                SceneManager.LoadScene(GameScene.GamePlay.ToString());
+                SceneManager.LoadScene(GameScene.Gameplay.ToString());
             }
 
         }    

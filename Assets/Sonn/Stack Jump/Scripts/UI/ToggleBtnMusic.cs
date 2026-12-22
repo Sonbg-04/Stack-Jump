@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,10 +7,22 @@ namespace Sonn.StackJump
 {
     public class ToggleBtnMusic : ToggleButton
     {
-        protected override void Start()
+        public static event Action<bool> OnMusicStateChanged;
+
+        private void OnEnable()
         {
-            base.Start();
-            m_isOn = Pref.GetBool(GamePref.IsMusicOn.ToString(), true);
+            OnMusicStateChanged += SyncState;
+            SyncState(Pref.GetBool(GamePref.IsMusicOn.ToString(), true));
+        }
+
+        private void OnDisable()
+        {
+            OnMusicStateChanged -= SyncState;
+        }
+
+        private void SyncState(bool isOn)
+        {
+            m_isOn = isOn;
             UpdateSprite();
         }
 
@@ -17,12 +30,12 @@ namespace Sonn.StackJump
         {
             m_isOn = !m_isOn;
             Pref.SetBool(GamePref.IsMusicOn.ToString(), m_isOn);
-            if (AudioManager.Ins == null)
+            if (AudioManager.Ins != null)
             {
-                return;
+                if (AudioManager.Ins.backgroundSource) AudioManager.Ins.backgroundSource.mute = !m_isOn;
+                if (AudioManager.Ins.menuSource) AudioManager.Ins.menuSource.mute = !m_isOn;
             }
-            AudioManager.Ins.backgroundSource.mute = !m_isOn;
-            AudioManager.Ins.menuSource.mute = !m_isOn;
+            OnMusicStateChanged?.Invoke(m_isOn);
         }
     }
 }

@@ -7,6 +7,7 @@ namespace Sonn.StackJump
     public class Player : MonoBehaviour, IComponentChecking
     {
         public float jumpForce, blockCheckingRadius, blockCheckingOffset;
+        public float maxLandingOffset = 0.75f;
         public LayerMask blockLayer;
         public GameObject landVfx;
 
@@ -78,11 +79,17 @@ namespace Sonn.StackJump
         
         public void Jump()
         {
-            if (!GamePadController.Ins.CanJump || !m_isOnBlock || IsComponentNull())
+            if (IsComponentNull() || GamePadController.Ins == null
+                || !GamePadController.Ins.CanJump || !m_isOnBlock
+                || GameManager.Ins.gameState != GameState.Playing
+                || Time.timeScale <= 0f)
             {
                 return;
             }
-            AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.jumpSource);
+            if (AudioManager.Ins)
+            {
+                AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.jumpSource);
+            }
             GamePadController.Ins.CanJump = false;
             m_rb.velocity = Vector2.up * jumpForce;
 
@@ -90,11 +97,42 @@ namespace Sonn.StackJump
             m_animator.SetBool(CharacterAnimator.Land.ToString(), false);
         }
 
+        private void Die()
+        {
+            if (m_isDead || IsComponentNull())
+            {
+                return;
+            }
+            m_isDead = true;
+            gameObject.layer = LayerMask.NameToLayer(GameLayer.Dead.ToString());
+            m_animator.SetTrigger(CharacterAnimator.Dead.ToString());
+            GameManager.Ins.GameOver();
+        }
+
         private void OnCollisionEnter2D(Collision2D col)
         {
+            if (m_isDead || IsComponentNull())
+            {
+                return;
+            }
             if (col.gameObject.CompareTag(GameTag.Block.ToString()))
             {
                 Blocks bl = col.gameObject.GetComponent<Blocks>();
+                if (bl && col.contactCount > 0)
+                {
+                    if (col.contacts[0].normal.y <= 0.5f)
+                    {
+                        return;
+                    }
+
+                    float offsetX = Mathf.Abs(transform.position.x - bl.transform.position.x);
+                    if (offsetX > maxLandingOffset)
+                    {
+                        Die();
+                        return;
+                    }
+                }
+
                 if (bl && bl.Id != m_blockID)
                 {
                     m_blockID = bl.Id;
@@ -109,7 +147,10 @@ namespace Sonn.StackJump
 
                     Instantiate(landVfx, spawnPos, Quaternion.identity);
                 } 
-                AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.landSource);
+                if (AudioManager.Ins)
+                {
+                    AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.landSource);
+                }
             }    
         }
         private void OnTriggerEnter2D(Collider2D col)
@@ -117,10 +158,7 @@ namespace Sonn.StackJump
             if (col.gameObject.CompareTag(GameTag.DeadZone.ToString())
                 && !m_isDead)
             {
-                m_isDead = true;
-                gameObject.layer = LayerMask.NameToLayer(GameLayer.Dead.ToString());
-                m_animator.SetTrigger(CharacterAnimator.Dead.ToString());
-                GameManager.Ins.GameOver();
+                Die();
             }    
         }
 

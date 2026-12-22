@@ -37,8 +37,8 @@ namespace Sonn.StackJump
 
     public enum GameScene
     {
-        MainMenu,
-        GamePlay,
+        Mainmenu,
+        Gameplay,
     }
 
     public enum MoveDirection

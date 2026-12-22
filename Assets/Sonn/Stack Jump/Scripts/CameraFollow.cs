@@ -39,8 +39,8 @@ namespace Sonn.StackJump
 
             // Cập nhật vị trí camera, giới hạn trong phạm vi nhất định
             transform.position = new Vector3(
-                Mathf.Clamp(smoothedPos.x, 0, smoothedPos.x),
-                Mathf.Clamp(smoothedPos.y, 0, smoothedPos.y),
+                Mathf.Max(0f, smoothedPos.x),
+                Mathf.Max(0f, smoothedPos.y),
                 0);
         }
     }

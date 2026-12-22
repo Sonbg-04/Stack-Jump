@@ -179,7 +179,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 1.888761, y: 3.5688486}
+  m_Size: {x: 1, y: 3.5688486}
   m_EdgeRadius: 0
 --- !u!114 &4055072054003953764
 MonoBehaviour:
@@ -196,6 +196,7 @@ MonoBehaviour:
   jumpForce: 8
   blockCheckingRadius: 0.5
   blockCheckingOffset: 0.6
+  maxLandingOffset: 2
   blockLayer:
     serializedVersion: 2
     m_Bits: 64

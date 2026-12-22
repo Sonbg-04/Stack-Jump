@@ -17,6 +17,8 @@ namespace Sonn.StackJump
         private Vector2 m_cameraSize;
         private int m_blockIndex, m_score;
         private float m_blockSpeed, m_blockSpawnPosY;
+        private Coroutine m_spawnBlockCoroutine;
+        private GameObject m_warningSignClone;
 
         public Blocks CurBlock { get => m_curBlock; }
         public int Score { get => m_score; }
@@ -79,7 +81,7 @@ namespace Sonn.StackJump
                 {
                     m_curPlayer = Instantiate(newPlayerPrefab, new(0, -1, 0), Quaternion.identity);
                 }
-                if (m_curPlayer)
+                if (m_curPlayer && CameraFollow.Ins)
                 {
                     CameraFollow.Ins.target = m_curPlayer.transform;
                 }
@@ -119,25 +121,38 @@ namespace Sonn.StackJump
                 m_blockSpeed = Mathf.Clamp(m_blockSpeed, m_curLevel.baseSpeed, m_curLevel.maxSpeed);
 
                 float checking = Random.Range(0, 1f);
-                GameObject warningSignClone = null;
-                if (checking <= 0.5f)
+                m_warningSignClone = null;
+                if (warningSignPrefab)
                 {
-                    Vector3 spawnPos = new(m_cameraSize.x / 2 - 0.3f, m_blockSpawnPosY, 0);
-                    warningSignClone = Instantiate(warningSignPrefab, spawnPos, Quaternion.identity);
-                    warningSignClone.transform.localScale = new(
-                        warningSignClone.transform.localScale.x * -1f, 
-                        warningSignClone.transform.localScale.y, 
-                        warningSignClone.transform.localScale.z);
-
-                    
+                    if (checking <= 0.5f)
+                    {
+                        Vector3 spawnPos = new(m_cameraSize.x / 2 - 0.3f, m_blockSpawnPosY, 0);
+                        m_warningSignClone = Instantiate(warningSignPrefab, spawnPos, Quaternion.identity);
+                        m_warningSignClone.transform.localScale = new(
+                            m_warningSignClone.transform.localScale.x * -1f,
+                            m_warningSignClone.transform.localScale.y,
+                            m_warningSignClone.transform.localScale.z);
+                    }
+                    else
+                    {
+                        Vector3 spawnPos = new(-(m_cameraSize.x / 2 - 0.3f), m_blockSpawnPosY, 0);
+                        m_warningSignClone = Instantiate(warningSignPrefab, spawnPos, Quaternion.identity);
+                    }
                 }
-                else
-                {
-                    Vector3 spawnPos = new(-(m_cameraSize.x / 2 - 0.3f), m_blockSpawnPosY, 0);
-                    warningSignClone = Instantiate(warningSignPrefab, spawnPos, Quaternion.identity);
-                }    
 
-                    yield return new WaitForSeconds(m_curLevel.spawnTime);
+                yield return new WaitForSeconds(m_curLevel.spawnTime);
+
+                if (m_warningSignClone)
+                {
+                    Destroy(m_warningSignClone);
+                    m_warningSignClone = null;
+                }
+
+                if (gameState == GameState.GameOver)
+                {
+                    yield break;
+                }
+
                 if (checking <= 0.5f)
                 {
                     Vector3 spawnPos = new(m_cameraSize.x / 2 + 0.6f, m_blockSpawnPosY, 0);
@@ -156,22 +171,17 @@ namespace Sonn.StackJump
                 m_curBlock.SpriteOrderUp(currentBlockSr);
                 m_curBlock.canMove = true;
 
-                if (warningSignClone)
-                {
-                    Destroy(warningSignClone);
-                }
-
             }    
         }
 
         public void PlayGame()
         {
-            if (IsComponentNull())
+            if (IsComponentNull() || gameState == GameState.Playing)
             {
                 return;
             }
             gameState = GameState.Playing;
-            StartCoroutine(SpawnBlockCoroutine());
+            m_spawnBlockCoroutine = StartCoroutine(SpawnBlockCoroutine());
             GUIManager.Ins.ShowGUI(true);
             AudioManager.Ins.StopMusic(AudioManager.Ins.menuSource);
             AudioManager.Ins.PlayMusic(AudioManager.Ins.backgroundSource);
@@ -184,7 +194,20 @@ namespace Sonn.StackJump
                 return;
             }
             gameState = GameState.GameOver;
-            CamShake.Ins.ShakeTrigger();
+            if (m_spawnBlockCoroutine != null)
+            {
+                StopCoroutine(m_spawnBlockCoroutine);
+                m_spawnBlockCoroutine = null;
+            }
+            if (m_warningSignClone)
+            {
+                Destroy(m_warningSignClone);
+                m_warningSignClone = null;
+            }
+            if (CamShake.Ins)
+            {
+                CamShake.Ins.ShakeTrigger();
+            }
             GUIManager.Ins.ShowGameOverTxtImg();
             AudioManager.Ins.StopMusic(AudioManager.Ins.backgroundSource);
             AudioManager.Ins.PlaySoundOneShots(AudioManager.Ins.gameOverSource);

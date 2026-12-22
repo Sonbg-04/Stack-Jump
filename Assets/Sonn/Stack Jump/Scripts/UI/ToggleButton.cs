@@ -32,6 +32,10 @@ namespace Sonn.StackJump
         } 
         protected void UpdateSprite()
         {
+            if (m_btn == null)
+            {
+                return;
+            }
             Image img = m_btn.GetComponent<Image>();
             if (img)
             {

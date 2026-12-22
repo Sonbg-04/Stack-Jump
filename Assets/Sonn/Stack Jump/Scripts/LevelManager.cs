@@ -56,7 +56,13 @@ namespace Sonn.StackJump
         {
             if (levels != null && levels.Length > 0)
             {
-                return levels[Pref.CurrentLevel_ID];
+                int currentId = Pref.CurrentLevel_ID;
+                if (currentId < 0 || currentId >= levels.Length)
+                {
+                    currentId = 0;
+                    Pref.CurrentLevel_ID = 0;
+                }
+                return levels[currentId];
             }    
             return null;
         }    

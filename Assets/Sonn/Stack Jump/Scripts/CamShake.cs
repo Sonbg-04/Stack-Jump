@@ -20,25 +20,38 @@ namespace Sonn.StackJump
                      decreaseFactor = 1.0f;
 
         private bool m_canShake;
+        private float m_defaultShakeDuration;
         private Vector3 originalPos;
 
         public void Awake()
         {
             Ins = this;
+            m_defaultShakeDuration = shakeDuration;
+            if (camTransform == null)
+            {
+                camTransform = transform;
+            }
         }
 
         void OnEnable()
         {
-            originalPos = camTransform.localPosition;
+            if (camTransform != null)
+            {
+                originalPos = camTransform.localPosition;
+            }
         }
 
         void Update()
         {
-            if (!m_canShake) return;
+            if (!m_canShake || camTransform == null) return;
 
             if (shakeDuration > 0)
             {
-                camTransform.localPosition = originalPos + Random.insideUnitSphere * shakeAmount;
+                Vector2 randomOffset = Random.insideUnitCircle * shakeAmount;
+                camTransform.localPosition = new Vector3(
+                    originalPos.x + randomOffset.x,
+                    originalPos.y + randomOffset.y,
+                    originalPos.z);
 
                 shakeDuration -= Time.deltaTime * decreaseFactor;
             }
@@ -61,7 +74,14 @@ namespace Sonn.StackJump
         public void ShakeTrigger(bool isTrigger = true)
         {
             m_canShake = isTrigger;
-            camTransform.localPosition = originalPos;
+            if (isTrigger)
+            {
+                shakeDuration = m_defaultShakeDuration;
+            }
+            if (camTransform != null)
+            {
+                camTransform.localPosition = originalPos;
+            }
         }
     }
 
